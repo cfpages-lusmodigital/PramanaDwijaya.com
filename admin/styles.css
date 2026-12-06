@@ -600,3 +600,141 @@ html, body { height: 100%; overflow: hidden; }
   font-variant-numeric: tabular-nums;
   padding-right: 10px;
 }
+
+/* Tabel di editor artikel */
+.ql-editor table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  margin: 1em 0;
+}
+.ql-editor table th,
+.ql-editor table td {
+  border: 1px solid #d9e0dc;
+  padding: 8px 10px;
+  vertical-align: top;
+}
+.ql-editor table th {
+  background: #f5f8f7;
+  font-weight: 600;
+}
+.ql-editor table p { margin: 0; }
+.ql-editor .ql-table-wrapper { max-width: 100%; overflow-x: auto; }
+
+/* Editor artikel: judul tetap, isi artikel yang scroll */
+#editor-view:not(.hidden) {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+#editor-view .page-head { flex: 0 0 auto; }
+#editor-view .composer {
+  flex: 1 1 auto;
+  min-height: 0;
+  align-items: stretch;
+  overflow: hidden;
+}
+#editor-view .composer > .card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+#editor-view .composer > .card > .field:nth-child(1) { flex: 0 0 auto; }
+#editor-view .composer > .card > .field:nth-child(2) {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+#editor-view .composer > .card > .field:nth-child(3) { flex: 0 0 auto; }
+#editor-view .composer-side {
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
+  padding-right: 4px;
+}
+#quill-editor {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+#editor-view .ql-toolbar.ql-snow {
+  position: static;
+  flex: 0 0 auto;
+  top: auto;
+}
+#quill-editor .ql-container.ql-snow {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+#quill-editor .ql-editor {
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+@media (max-width: 800px) {
+  #editor-view:not(.hidden) { height: auto; }
+  #editor-view .composer,
+  #editor-view .composer > .card,
+  #editor-view .composer-side { overflow: visible; }
+  #quill-editor { min-height: 420px; }
+  #quill-editor .ql-editor { height: auto; min-height: 340px; }
+}
+
+/* Beri ruang lebih untuk area menulis */
+#editor-view .page-head {
+  margin-bottom: 12px;
+  align-items: center;
+}
+#editor-view .page-head .kicker { margin-bottom: 2px; }
+#editor-view .page-head h1 { font-size: 22px; margin-bottom: 0; }
+#editor-view .page-head .lede { display: none; }
+#editor-view .composer > .card { padding: 18px; }
+#editor-view .composer > .card > .field:nth-child(1) { margin-bottom: 10px; }
+#editor-view .composer > .card > .field:nth-child(2) { margin-bottom: 0; }
+#editor-view .title-input {
+  font-size: 18px !important;
+  padding: 11px 14px !important;
+}
+
+/* Toolbar editor tetap satu baris */
+#editor-view .ql-toolbar.ql-snow {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+#editor-view .ql-toolbar.ql-snow::-webkit-scrollbar { height: 0; }
+#editor-view .ql-toolbar .ql-formats {
+  flex: 0 0 auto;
+  margin-right: 10px;
+}
+
+/* Dropdown tabel jangan terpotong card/toolbar */
+#editor-view .composer,
+#editor-view .composer > .card { overflow: visible; }
+#editor-view .ql-toolbar.ql-snow {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  overflow: visible;
+  white-space: nowrap;
+  scrollbar-width: auto;
+}
+#editor-view .ql-toolbar .ql-formats {
+  flex: 0 0 auto;
+  margin-right: 10px;
+}
+@media (max-width: 1200px) {
+  #editor-view .ql-toolbar.ql-snow { flex-wrap: wrap; white-space: normal; }
+}

@@ -136,6 +136,8 @@ function registerQuillYoutubeEmbed() {
   const Delta = Quill.import('delta');
   const icons = Quill.import('ui/icons');
   icons.youtube = '<svg viewBox="0 0 18 18" aria-hidden="true"><rect class="ql-stroke" height="10" width="12" x="3" y="4"></rect><path class="ql-fill" d="M7 8l4 2-4 2z"></path></svg>';
+  icons.undo = '<svg viewBox="0 0 18 18" aria-hidden="true"><polyline class="ql-stroke" points="4 7 8 7 8 3"></polyline><path class="ql-stroke" d="M8 7a5 5 0 1 1-1.6 8.4"></path></svg>';
+  icons.redo = '<svg viewBox="0 0 18 18" aria-hidden="true"><polyline class="ql-stroke" points="14 7 10 7 10 3"></polyline><path class="ql-stroke" d="M10 7a5 5 0 1 0 1.6 8.4"></path></svg>';
 
   class YoutubeEmbedBlot extends BlockEmbed {
     static blotName = 'youtubeEmbed';
@@ -257,21 +259,42 @@ function insertYoutubeVideo() {
 function initQuill() {
   if (state.quill) return state.quill;
   registerQuillYoutubeEmbed();
+  const tableAvailable = Boolean(window.QuillTableBetter);
+  if (tableAvailable) {
+    Quill.register({ 'modules/table-better': window.QuillTableBetter }, true);
+  }
+
+  const toolbarContainer = [
+    [{ header: [2, 3, 4, false] }],
+    ['bold', 'italic', 'underline', 'strike'],
+    [{ list: 'ordered' }, { list: 'bullet' }],
+    [{ align: [] }],
+    ['blockquote', 'link', 'image', 'youtube'],
+  ];
+  if (tableAvailable) toolbarContainer.push(['table-better']);
+  toolbarContainer.push(['undo', 'redo', 'clean']);
+
+  const modules = {
+    toolbar: {
+      container: toolbarContainer,
+      handlers: { image: pickEditorImage, youtube: insertYoutubeVideo },
+    },
+  };
+
+  if (tableAvailable) {
+    modules.table = false;
+    modules['table-better'] = {
+      language: 'en_US',
+      menus: ['column', 'row', 'merge', 'table', 'cell', 'wrap', 'delete'],
+      toolbarTable: true,
+    };
+    modules.keyboard = { bindings: window.QuillTableBetter.keyboardBindings };
+  }
+
   state.quill = new Quill('#quill-editor', {
     theme: 'snow',
     placeholder: 'Write the article…',
-    modules: {
-      toolbar: {
-        container: [
-          [{ header: [2, 3, false] }],
-          ['bold', 'italic', 'underline'],
-          [{ list: 'ordered' }, { list: 'bullet' }],
-          ['blockquote', 'link', 'image', 'youtube'],
-          ['clean'],
-        ],
-        handlers: { image: pickEditorImage, youtube: insertYoutubeVideo },
-      },
-    },
+    modules,
   });
   registerQuillYoutubeEmbed.attachClipboardMatchers(state.quill);
   state.quill.root.addEventListener('paste', (event) => {
@@ -296,9 +319,40 @@ function countContentEmbeds(html) {
   return (String(html || '').match(/<iframe\b/gi) || []).length;
 }
 
+function cleanQuillTableHtml(root) {
+  root.querySelectorAll('temporary.ql-table-temporary').forEach((el) => el.remove());
+
+  root.querySelectorAll('table, table *').forEach((el) => {
+    [...el.classList].forEach((cls) => {
+      if (cls.startsWith('ql-') || cls === 'table-th-block') el.classList.remove(cls);
+    });
+    if (!el.className) el.removeAttribute('class');
+  });
+
+  root.querySelectorAll('table tr, table td, table th').forEach((el) => {
+    el.removeAttribute('data-row');
+    el.removeAttribute('data-cell');
+  });
+
+  root.querySelectorAll('table td, table th').forEach((cell) => {
+    cell.querySelectorAll('p').forEach((p) => {
+      p.classList.remove('ql-table-block', 'table-th-block');
+      p.removeAttribute('data-cell');
+      if (!p.className) p.removeAttribute('class');
+    });
+    if (cell.children.length === 1 && cell.firstElementChild?.tagName === 'P') {
+      const paragraph = cell.firstElementChild;
+      const fragment = document.createDocumentFragment();
+      while (paragraph.firstChild) fragment.appendChild(paragraph.firstChild);
+      paragraph.replaceWith(fragment);
+    }
+  });
+}
+
 function getQuillHtmlForSave() {
   if (!state.quill) return '';
   const root = state.quill.root.cloneNode(true);
+  cleanQuillTableHtml(root);
   root.querySelectorAll('.ql-wp-preserve').forEach((el) => {
     const html = el.innerHTML.trim();
     if (!html) {
@@ -325,8 +379,9 @@ function setQuillContent(html) {
   state.contentSourceHtml = html || '';
   if (!html) state.quill.setText('');
   else {
-    state.quill.setContents([]);
-    state.quill.clipboard.dangerouslyPasteHTML(0, promotePlainYoutubeInHtml(html));
+    const delta = state.quill.clipboard.convert({ html: promotePlainYoutubeInHtml(html) });
+    state.quill.setContents([], Quill.sources.SILENT);
+    state.quill.updateContents(delta, Quill.sources.SILENT);
   }
   syncQuill();
   state.contentSourceHtml = getQuillHtmlForSave() || state.contentSourceHtml;

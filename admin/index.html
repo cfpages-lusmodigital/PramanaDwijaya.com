@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/quill-table-better@1/dist/quill-table-better.css" rel="stylesheet">
   <link rel="stylesheet" href="/admin/styles.css">
 </head>
 <body>
@@ -248,14 +249,10 @@
               </label>
               <div class="field">
                 <span>Body</span>
-                <p class="hint">Tombol YouTube di toolbar, tempel link (watch / Shorts / youtu.be), atau satu baris hanya URL — otomatis jadi embed.</p>
+                <p class="hint">Tempel link YouTube atau upload gambar lewat toolbar.</p>
                 <div id="quill-editor"></div>
                 <textarea id="content" class="hidden" required></textarea>
               </div>
-              <label class="field">
-                <span>Excerpt</span>
-                <textarea id="excerpt" rows="3" placeholder="One or two sentences for the listing card."></textarea>
-              </label>
             </div>
             <aside class="composer-side">
               <div class="card">
@@ -270,6 +267,14 @@
                   <button id="preview-btn" class="btn btn-ghost" type="button">Preview page</button>
                   <button id="cancel-edit-btn" class="btn btn-ghost" type="button">Cancel</button>
                 </div>
+              </div>
+              <div class="card">
+                <h3>Excerpt</h3>
+                <label class="field">
+                  <span>Ringkasan artikel</span>
+                  <textarea id="excerpt" rows="3" placeholder="One or two sentences for the listing card."></textarea>
+                  <small class="hint">Dipakai di kartu listing artikel.</small>
+                </label>
               </div>
               <div class="card">
                 <h3>Details</h3>
@@ -314,6 +319,7 @@
 
   <script src="/admin/site-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/quill-table-better@1/dist/quill-table-better.js"></script>
   <script src="/admin/app.js"></script>
 </body>
 </html>
