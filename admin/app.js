@@ -556,9 +556,26 @@ function publishStatusPill(article, { legacyLabel = 'Legacy' } = {}) {
   }
   return '<span class="pill pill-live">Live</span>';
 }
+function formatPublishDate(article) {
+  const value = effectivePublishedAt(article);
+  const label = formatDate(value);
+  if (!isScheduledPublish(value)) return label;
+  return `<span class="date-scheduled" title="Dijadwalkan tayang otomatis">
+    <svg class="date-scheduled-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5h-2v6l5 3 1-1.7-4-2.3V7z"/></svg>
+    <span>${label}</span>
+  </span>`;
+}
 function toLocal(value) {
   const date = new Date(value || Date.now());
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+function updateScheduleBadge() {
+  const badge = document.getElementById('schedule-badge');
+  const input = document.getElementById('publishedAt');
+  if (!badge || !input) return;
+  const date = input.value ? new Date(input.value) : null;
+  const scheduled = Boolean(date && !Number.isNaN(date.getTime()) && date.getTime() > Date.now());
+  badge.classList.toggle('hidden', !scheduled);
 }
 function escapeHtml(value) {
   return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -644,7 +661,7 @@ function renderArticles(filter = '') {
       <td><div class="row">${thumb}<div><b>${escapeHtml(article.title)}</b><span>${escapeHtml(article.excerpt || 'No excerpt')}</span></div></div></td>
       <td class="cell-path">${escapeHtml(publicPath)}</td>
       <td>${publishStatusPill(article)}</td>
-      <td class="cell-nowrap">${formatDate(effectivePublishedAt(article))}</td>
+      <td class="cell-nowrap">${formatPublishDate(article)}</td>
       <td class="cell-actions"><div class="actions">${actions}</div></td>
     </tr>`;
   }).join('');
@@ -661,6 +678,7 @@ function resetEditor() {
   document.getElementById('category').value = PB_SITE.defaultCategory;
   document.getElementById('author').value = 'admin';
   document.getElementById('publishedAt').value = toLocal();
+  updateScheduleBadge();
   document.getElementById('slug').dataset.manual = 'false';
   populateProductCategorySelect();
   state.contentSourceHtml = '';
@@ -685,6 +703,7 @@ function fillEditor(article, mode = 'education') {
   document.getElementById('featuredImage').value = article.featuredImage || '';
   document.getElementById('excerpt').value = article.excerpt || '';
   document.getElementById('publishedAt').value = toLocal(article.publishedAt);
+  updateScheduleBadge();
   setQuillContent(article.content || '');
   updateSlugPreview();
   updateCover();
@@ -725,7 +744,7 @@ function renderProductArticles() {
       <td><div class="row">${thumb}<div><b>${escapeHtml(article.title)}</b><span>${escapeHtml(article.slug)}</span></div></div></td>
       <td class="cell-category"><span class="pill pill-ref">${escapeHtml(article.categoryLabel || '')}</span></td>
       <td>${publishStatusPill(article, { legacyLabel: 'Produk' })}</td>
-      <td class="cell-nowrap">${formatDate(effectivePublishedAt(article))}</td>
+      <td class="cell-nowrap">${formatPublishDate(article)}</td>
       <td class="cell-path">/${escapeHtml(article.slug)}.html</td>
       <td class="cell-actions"><div class="actions">
         <a class="btn btn-ghost" href="/${encodeURIComponent(article.slug)}.html" target="_blank" rel="noreferrer">View</a>
@@ -889,6 +908,8 @@ document.getElementById('slug').addEventListener('input', () => {
   document.getElementById('slug').dataset.manual = 'true';
   updateSlugPreview();
 });
+document.getElementById('publishedAt').addEventListener('input', updateScheduleBadge);
+document.getElementById('publishedAt').addEventListener('change', updateScheduleBadge);
 document.getElementById('featuredImage').addEventListener('input', updateCover);
 document.getElementById('featured-upload-btn').addEventListener('click', () => {
   document.getElementById('featured-upload').click();
