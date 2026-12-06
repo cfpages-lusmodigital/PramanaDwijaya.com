@@ -484,3 +484,119 @@ th {
   font-size: 10px;
   padding: 2px 8px;
 }
+
+/* Admin mengikuti tinggi layar: halaman tidak scroll, isi tabel yang scroll */
+html, body { height: 100%; overflow: hidden; }
+.app { height: 100vh; min-height: 0; overflow: hidden; }
+.stage {
+  height: 100vh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.bar { position: static; flex: 0 0 auto; }
+.canvas { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+
+#articles-view:not(.hidden),
+#product-articles-view:not(.hidden) {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+#articles-view .page-head,
+#product-articles-view .page-head { flex: 0 0 auto; }
+#articles-view .table-card,
+#product-articles-view .product-table-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+#product-articles-view .product-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  align-items: stretch;
+}
+#product-articles-view .product-sidebar {
+  position: static;
+  max-height: none;
+}
+
+/* Scrollbar horizontal selalu tampil & konten tabel yang scroll */
+.table-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #9aa39e #eef1f0;
+  overscroll-behavior: contain;
+}
+.table-wrap::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+.table-wrap::-webkit-scrollbar-track { background: #eef1f0; }
+.table-wrap::-webkit-scrollbar-thumb {
+  background: #9aa39e;
+  border-radius: 999px;
+  border: 3px solid #eef1f0;
+}
+.table-wrap::-webkit-scrollbar-thumb:hover { background: #6b736f; }
+.table-wrap::-webkit-scrollbar-corner { background: #eef1f0; }
+.table-card thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+@media (max-width: 800px) {
+  html, body { height: auto; overflow: auto; }
+  .app { height: auto; min-height: 100vh; overflow: visible; }
+  .stage { height: auto; overflow: visible; }
+  .canvas { overflow: visible; }
+  #articles-view:not(.hidden),
+  #product-articles-view:not(.hidden) { height: auto; }
+  .table-wrap { max-height: 60vh; }
+}
+
+/* Scrollbar horizontal custom: selalu tampil di semua OS */
+.table-xscroll {
+  display: none;
+  flex: 0 0 auto;
+  padding: 4px 16px 10px;
+  background: #fff;
+}
+.table-xscroll.is-active { display: block; }
+.table-xscroll-track {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: #eef1f0;
+  cursor: pointer;
+}
+.table-xscroll-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 12px;
+  min-width: 44px;
+  border-radius: 999px;
+  background: #9aa39e;
+  cursor: grab;
+  touch-action: none;
+}
+.table-xscroll-thumb:hover { background: #6b736f; }
+.table-xscroll-thumb:active { background: #4d5551; cursor: grabbing; }
+
+.cell-number {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+  padding-right: 10px;
+}

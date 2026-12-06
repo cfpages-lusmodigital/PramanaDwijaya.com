@@ -577,6 +577,103 @@ function updateScheduleBadge() {
   const scheduled = Boolean(date && !Number.isNaN(date.getTime()) && date.getTime() > Date.now());
   badge.classList.toggle('hidden', !scheduled);
 }
+
+function updateTableScrollbar(wrap) {
+  const bar = wrap.nextElementSibling;
+  if (!bar || !bar.classList.contains('table-xscroll')) return;
+
+  const track = bar.querySelector('.table-xscroll-track');
+  const thumb = bar.querySelector('.table-xscroll-thumb');
+  const max = wrap.scrollWidth - wrap.clientWidth;
+  if (!wrap.clientWidth || max <= 2) {
+    bar.classList.remove('is-active');
+    return;
+  }
+
+  bar.classList.add('is-active');
+  const trackWidth = track.clientWidth;
+  if (!trackWidth) return;
+  const thumbWidth = Math.max(44, trackWidth * (wrap.clientWidth / wrap.scrollWidth));
+  const maxLeft = trackWidth - thumbWidth;
+  thumb.style.width = `${thumbWidth}px`;
+  thumb.style.transform = `translateX(${maxLeft * (wrap.scrollLeft / max)}px)`;
+}
+
+function setupTableScrollbar(wrap) {
+  if (wrap.dataset.xscrollReady === 'true') {
+    updateTableScrollbar(wrap);
+    return;
+  }
+
+  const bar = document.createElement('div');
+  bar.className = 'table-xscroll';
+  bar.innerHTML = '<div class="table-xscroll-track"><div class="table-xscroll-thumb"></div></div>';
+  wrap.insertAdjacentElement('afterend', bar);
+  wrap.dataset.xscrollReady = 'true';
+
+  const track = bar.querySelector('.table-xscroll-track');
+  const thumb = bar.querySelector('.table-xscroll-thumb');
+  let dragging = false;
+  let startX = 0;
+  let startScroll = 0;
+
+  thumb.addEventListener('pointerdown', (event) => {
+    dragging = true;
+    startX = event.clientX;
+    startScroll = wrap.scrollLeft;
+    thumb.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  });
+  thumb.addEventListener('pointermove', (event) => {
+    if (!dragging) return;
+    const max = wrap.scrollWidth - wrap.clientWidth;
+    const maxLeft = track.clientWidth - thumb.getBoundingClientRect().width;
+    if (max <= 0 || maxLeft <= 0) return;
+    wrap.scrollLeft = startScroll + ((event.clientX - startX) / maxLeft) * max;
+  });
+  const stopDrag = (event) => {
+    dragging = false;
+    if (typeof thumb.hasPointerCapture === 'function' && thumb.hasPointerCapture(event.pointerId)) {
+      thumb.releasePointerCapture(event.pointerId);
+    }
+  };
+  thumb.addEventListener('pointerup', stopDrag);
+  thumb.addEventListener('pointercancel', stopDrag);
+
+  track.addEventListener('pointerdown', (event) => {
+    if (event.target === thumb) return;
+    const max = wrap.scrollWidth - wrap.clientWidth;
+    const thumbWidth = thumb.getBoundingClientRect().width;
+    const maxLeft = track.clientWidth - thumbWidth;
+    if (max <= 0 || maxLeft <= 0) return;
+    const offset = event.clientX - track.getBoundingClientRect().left - (thumbWidth / 2);
+    wrap.scrollLeft = Math.max(0, Math.min(1, offset / maxLeft)) * max;
+  });
+
+  wrap.addEventListener('scroll', () => updateTableScrollbar(wrap), { passive: true });
+  wrap.addEventListener('wheel', (event) => {
+    const max = wrap.scrollWidth - wrap.clientWidth;
+    if (max <= 0) return;
+    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY)
+      ? event.deltaX
+      : (event.shiftKey ? event.deltaY : 0);
+    if (!delta) return;
+    wrap.scrollLeft += delta;
+    event.preventDefault();
+  }, { passive: false });
+
+  window.addEventListener('resize', () => updateTableScrollbar(wrap));
+  if (typeof ResizeObserver !== 'undefined') {
+    const observer = new ResizeObserver(() => updateTableScrollbar(wrap));
+    observer.observe(wrap);
+    observer.observe(track);
+  }
+  updateTableScrollbar(wrap);
+}
+
+function refreshTableScrollbars() {
+  document.querySelectorAll('.table-card .table-wrap').forEach(setupTableScrollbar);
+}
 function escapeHtml(value) {
   return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
@@ -649,7 +746,7 @@ function renderArticles(filter = '') {
     if (!query) return true;
     return article.title.toLowerCase().includes(query) || article.slug.toLowerCase().includes(query);
   });
-  articlesTableBody.innerHTML = rows.map((article) => {
+  articlesTableBody.innerHTML = rows.map((article, index) => {
     const thumb = article.featuredImage
       ? `<img class="thumb" src="${escapeHtml(article.featuredImage)}" alt="">`
       : '<div class="thumb empty">IMG</div>';
@@ -658,6 +755,7 @@ function renderArticles(filter = '') {
          <button class="btn btn-ghost" type="button" data-edit="${escapeHtml(article.slug)}">Edit</button>
          ${article.source === 'imported' ? '' : `<button class="btn btn-danger" type="button" data-delete="${escapeHtml(article.slug)}">Delete</button>`}`;
     return `<tr>
+      <td class="cell-number">${index + 1}</td>
       <td><div class="row">${thumb}<div><b>${escapeHtml(article.title)}</b><span>${escapeHtml(article.excerpt || 'No excerpt')}</span></div></div></td>
       <td class="cell-path">${escapeHtml(publicPath)}</td>
       <td>${publishStatusPill(article)}</td>
@@ -667,6 +765,7 @@ function renderArticles(filter = '') {
   }).join('');
   articlesEmpty.classList.toggle('hidden', rows.length > 0);
   document.querySelector('.table-wrap')?.classList.toggle('hidden', rows.length === 0);
+  refreshTableScrollbars();
 }
 
 function resetEditor() {
@@ -736,11 +835,12 @@ function renderProductCategoryNav() {
 
 function renderProductArticles() {
   const rows = state.productArticles;
-  productTableBody.innerHTML = rows.map((article) => {
+  productTableBody.innerHTML = rows.map((article, index) => {
     const thumb = article.featuredImage
       ? `<img class="thumb" src="${escapeHtml(article.featuredImage)}" alt="">`
       : '<div class="thumb empty">IMG</div>';
     return `<tr>
+      <td class="cell-number">${(state.productPagination.page - 1) * state.productPagination.limit + index + 1}</td>
       <td><div class="row">${thumb}<div><b>${escapeHtml(article.title)}</b><span>${escapeHtml(article.slug)}</span></div></div></td>
       <td class="cell-category"><span class="pill pill-ref">${escapeHtml(article.categoryLabel || '')}</span></td>
       <td>${publishStatusPill(article, { legacyLabel: 'Produk' })}</td>
@@ -776,6 +876,7 @@ function renderProductArticles() {
   }
   renderProductCategoryNav();
   populateProductCategorySelect(state.productFilter.categoryId);
+  refreshTableScrollbars();
 }
 
 async function loadProductArticles({ resetPage = false } = {}) {
@@ -1171,6 +1272,7 @@ async function bootstrap() {
       }
     }
     setView('dashboard');
+    refreshTableScrollbars();
   } catch (error) {
     showAlert(error.message, 'error');
   }
