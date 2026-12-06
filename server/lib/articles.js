@@ -6,6 +6,7 @@ const { syncBlogListingPage } = require('./blog-listing-sync');
 const { articleHtmlPath, MANAGED_LISTING_DIR, MANAGED_LISTING_FILE, site } = require('./paths');
 const { slugify, stripHtml, truncate, toIsoDate } = require('./utils');
 const { notifyPublishScheduleChanged } = require('./schedule');
+const { forgetScannedSlug } = require('./title-index');
 
 function createId() {
   return crypto.randomUUID();
@@ -103,6 +104,7 @@ async function createArticle(input) {
   articles.push(article);
   await writeArticles(articles);
   await rebuildListing();
+  forgetScannedSlug(article.slug);
   await notifyPublishScheduleChanged();
   return article;
 }
@@ -134,6 +136,8 @@ async function updateArticle(slug, input) {
   articles[index] = article;
   await writeArticles(articles);
   await rebuildListing();
+  forgetScannedSlug(slug);
+  forgetScannedSlug(article.slug);
   await notifyPublishScheduleChanged();
   return article;
 }
@@ -153,6 +157,7 @@ async function updateImportedArticle(articles, index, input) {
   const article = { ...existing, title, excerpt, content, updatedAt: toIsoDate() };
   articles[index] = article;
   await writeArticles(articles);
+  forgetScannedSlug(existing.slug);
   return article;
 }
 
@@ -172,6 +177,7 @@ async function deleteArticle(slug) {
   articles.splice(index, 1);
   await writeArticles(articles);
   await removeArticleFile(removed.slug);
+  forgetScannedSlug(removed.slug);
 
   await rebuildListing();
   await notifyPublishScheduleChanged();

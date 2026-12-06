@@ -430,3 +430,28 @@ th {
   .bar, .canvas { padding-left: 16px; padding-right: 16px; }
   .page-head { flex-direction: column; align-items: stretch; }
 }
+
+.field-warning {
+  display: block;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid #f0c36d;
+  border-radius: 10px;
+  background: #fff8e6;
+  color: #7a4d00;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.field-warning a {
+  font-weight: 600;
+  text-decoration: underline;
+}
+.field-warning .field-warning-more {
+  display: block;
+  margin-top: 2px;
+  color: #93610f;
+}
+.title-input.input-warning {
+  border-color: #d99417 !important;
+  background: #fffdf7;
+}

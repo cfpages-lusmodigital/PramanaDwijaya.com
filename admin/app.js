@@ -563,6 +563,62 @@ function toLocal(value) {
 function escapeHtml(value) {
   return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
+
+let titleCheckTimer = null;
+let titleCheckSeq = 0;
+
+function renderTitleWarning(matches = []) {
+  const box = document.getElementById('title-warning');
+  const input = document.getElementById('title');
+  if (!box || !input) return;
+
+  if (!matches.length) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    input.classList.remove('input-warning');
+    return;
+  }
+
+  const [first, ...rest] = matches;
+  const more = rest.length
+    ? `<span class="field-warning-more">Juga dipakai: ${rest.map((item) => `“${escapeHtml(item.title)}” (/${escapeHtml(item.slug)}.html)`).join(', ')}</span>`
+    : '';
+  box.innerHTML = `⚠️ Judul ini sudah pernah dipakai di website: <a href="/${encodeURIComponent(first.slug)}.html" target="_blank" rel="noreferrer">${escapeHtml(first.title)}</a>. ${more}`;
+  box.classList.remove('hidden');
+  input.classList.add('input-warning');
+}
+
+async function checkTitleDuplicate(title, excludeSlug = '') {
+  const value = String(title || '').trim();
+  if (value.length < 3) {
+    renderTitleWarning([]);
+    return [];
+  }
+
+  const seq = ++titleCheckSeq;
+  const params = new URLSearchParams({ title: value });
+  if (excludeSlug) params.set('exclude', excludeSlug);
+
+  try {
+    const data = await api(`/api/articles/check-title?${params.toString()}`);
+    const duplicates = data.duplicates || [];
+    if (seq === titleCheckSeq) renderTitleWarning(duplicates);
+    return duplicates;
+  } catch {
+    if (seq === titleCheckSeq) renderTitleWarning([]);
+    return [];
+  }
+}
+
+function scheduleTitleWarningCheck() {
+  clearTimeout(titleCheckTimer);
+  titleCheckTimer = setTimeout(() => {
+    checkTitleDuplicate(
+      document.getElementById('title').value,
+      document.getElementById('original-slug').value.trim()
+    );
+  }, 400);
+}
 function renderStats() {
   document.getElementById('stat-total').textContent = state.articles.length;
   document.getElementById('stat-managed').textContent = state.articles.filter((item) => item.source === 'admin').length;
@@ -612,6 +668,7 @@ function resetEditor() {
   updateSlugPreview();
   updateCover();
   setUploadStatus('');
+  renderTitleWarning([]);
 }
 function fillEditor(article, mode = 'education') {
   state.editingSlug = article.slug;
@@ -621,6 +678,7 @@ function fillEditor(article, mode = 'education') {
   document.getElementById('title').value = article.title;
   document.getElementById('slug').value = article.slug;
   document.getElementById('slug').dataset.manual = 'true';
+  renderTitleWarning([]);
   document.getElementById('category').value = article.category || article.categoryLabel || 'artikel';
   populateProductCategorySelect(article.categoryId || '');
   document.getElementById('author').value = article.author || 'admin';
@@ -825,6 +883,7 @@ document.getElementById('title').addEventListener('input', (event) => {
   const slug = document.getElementById('slug');
   if (slug.dataset.manual !== 'true') slug.value = slugify(event.target.value);
   updateSlugPreview();
+  scheduleTitleWarningCheck();
 });
 document.getElementById('slug').addEventListener('input', () => {
   document.getElementById('slug').dataset.manual = 'true';
@@ -928,6 +987,15 @@ articleForm.addEventListener('submit', async (event) => {
   };
   const originalSlug = document.getElementById('original-slug').value;
   try {
+    const duplicateTitles = await checkTitleDuplicate(payload.title, originalSlug);
+    if (duplicateTitles.length) {
+      const list = duplicateTitles.map((item) => `• ${item.title} (/${item.slug}.html)`).join('\n');
+      const proceed = window.confirm(
+        `Judul “${payload.title}” sudah pernah dipakai di website:\n\n${list}\n\nTetap simpan? Sebaiknya gunakan judul lain agar tidak duplikat.`
+      );
+      if (!proceed) return;
+    }
+
     if (state.editingMode === 'product') {
       const categoryId = document.getElementById('product-category').value;
       if (!categoryId) {
