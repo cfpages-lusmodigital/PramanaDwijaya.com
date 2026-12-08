@@ -84,6 +84,15 @@
 <style id="pb-admin-article">
 .entry-content p, .entry-content li { text-align: justify; }
 .entry-content img { max-width: 100%; height: auto; }
+.entry-content table { width: 100%; border-collapse: collapse; margin: 1.5em 0; font-size: 15px; }
+.entry-content th, .entry-content td { border: 1px solid #d9e0dc; padding: 10px 12px; text-align: left; vertical-align: top; }
+.entry-content th { background: #f5f8f7; font-weight: 600; }
+.entry-content tr:nth-child(even) td { background: #fafbfa; }
+.entry-content table p { margin: 0; }
+.entry-content .ql-align-center { text-align: center; }
+.entry-content .ql-align-right { text-align: right; }
+.entry-content .ql-align-justify { text-align: justify; }
+@media (max-width: 767px) { .entry-content table { display: block; overflow-x: auto; } }
 .entry-content .ql-ui { display: none; }
 .entry-content ol li[data-list="bullet"] { list-style: disc; }
 .entry-content ol { padding-left: 1.4em; }
