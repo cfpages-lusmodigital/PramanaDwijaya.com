@@ -7,6 +7,8 @@ const state = {
   productPagination: { page: 1, pages: 1, total: 0, limit: 50 },
   productTotal: 0,
   productLastSyncedAt: null,
+  scheduledProductKeys: [],
+  scheduledProductFetchedAt: 0,
   credentials: null,
   editingSlug: null,
   editingMode: 'education',
@@ -631,6 +633,186 @@ function updateScheduleBadge() {
   const date = input.value ? new Date(input.value) : null;
   const scheduled = Boolean(date && !Number.isNaN(date.getTime()) && date.getTime() > Date.now());
   badge.classList.toggle('hidden', !scheduled);
+  updateScheduleTriggerLabel();
+  const popover = document.getElementById('publishedAt-popover');
+  if (popover && !popover.classList.contains('hidden')) {
+    renderSchedulePicker();
+    positionSchedulePopover();
+  }
+}
+
+const SCHEDULE_MONTH_NAMES = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+];
+const SCHEDULE_WEEKDAY_NAMES = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+const schedulePicker = { year: null, month: null };
+
+function schedulePad(value) {
+  return String(value).padStart(2, '0');
+}
+function scheduleDateKey(date) {
+  return `${date.getFullYear()}-${schedulePad(date.getMonth() + 1)}-${schedulePad(date.getDate())}`;
+}
+function getScheduleInputDate() {
+  const input = document.getElementById('publishedAt');
+  const date = input && input.value ? new Date(input.value) : new Date();
+  return Number.isNaN(date.getTime()) ? new Date() : date;
+}
+function getScheduledDateKeys() {
+  const keys = new Set();
+  state.articles.forEach((article) => {
+    const value = effectivePublishedAt(article);
+    if (!value) return;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime()) || date.getTime() <= Date.now()) return;
+    keys.add(scheduleDateKey(date));
+  });
+  state.scheduledProductKeys.forEach((key) => keys.add(key));
+  return keys;
+}
+async function refreshScheduledProductDates() {
+  if (state.scheduledProductFetchedAt && Date.now() - state.scheduledProductFetchedAt < 15000) return;
+  try {
+    const data = await api('/api/product-articles/scheduled');
+    const keys = new Set();
+    (data.articles || []).forEach((article) => {
+      const date = new Date(article.publishedAt);
+      if (Number.isNaN(date.getTime()) || date.getTime() <= Date.now()) return;
+      keys.add(scheduleDateKey(date));
+    });
+    state.scheduledProductKeys = [...keys];
+    state.scheduledProductFetchedAt = Date.now();
+    const popover = document.getElementById('publishedAt-popover');
+    if (popover && !popover.classList.contains('hidden')) renderSchedulePicker();
+  } catch {
+    state.scheduledProductFetchedAt = Date.now();
+  }
+}
+function updateScheduleTriggerLabel() {
+  const input = document.getElementById('publishedAt');
+  const label = document.getElementById('publishedAt-label');
+  if (!input || !label) return;
+  const date = input.value ? new Date(input.value) : null;
+  if (!date || Number.isNaN(date.getTime())) {
+    label.textContent = 'Pilih tanggal & jam';
+    return;
+  }
+  label.textContent = date.toLocaleString('id-ID', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+function renderSchedulePicker() {
+  const popover = document.getElementById('publishedAt-popover');
+  if (!popover) return;
+  if (!Number.isInteger(schedulePicker.year) || !Number.isInteger(schedulePicker.month)) {
+    const current = getScheduleInputDate();
+    schedulePicker.year = current.getFullYear();
+    schedulePicker.month = current.getMonth();
+  }
+
+  const selected = getScheduleInputDate();
+  const selectedKey = scheduleDateKey(selected);
+  const todayKey = scheduleDateKey(new Date());
+  const scheduledKeys = getScheduledDateKeys();
+  const year = schedulePicker.year;
+  const month = schedulePicker.month;
+  const firstDay = new Date(year, month, 1);
+  const leading = (firstDay.getDay() + 6) % 7;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const cellCount = Math.ceil((leading + daysInMonth) / 7) * 7;
+
+  const days = [];
+  for (let index = 0; index < cellCount; index += 1) {
+    const date = new Date(year, month, 1 - leading + index);
+    const key = scheduleDateKey(date);
+    const classes = ['schedule-day'];
+    if (date.getMonth() !== month) classes.push('is-outside');
+    if (key === todayKey) classes.push('is-today');
+    if (key === selectedKey) classes.push('is-selected');
+    if (scheduledKeys.has(key)) classes.push('has-scheduled');
+    const label = `${date.getDate()} ${SCHEDULE_MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`
+      + (scheduledKeys.has(key) ? ', ada artikel terjadwal' : '');
+    days.push(`<button type="button" class="${classes.join(' ')}" data-schedule-date="${key}" aria-label="${label}"${key === selectedKey ? ' aria-current="date"' : ''}>
+      <span>${date.getDate()}</span>
+      <span class="schedule-dot" aria-hidden="true"></span>
+    </button>`);
+  }
+
+  popover.innerHTML = `
+    <div class="schedule-popover-head">
+      <button type="button" class="schedule-nav" data-schedule-nav="-1" aria-label="Bulan sebelumnya">‹</button>
+      <span class="schedule-popover-title">${SCHEDULE_MONTH_NAMES[month]} ${year}</span>
+      <button type="button" class="schedule-nav" data-schedule-nav="1" aria-label="Bulan berikutnya">›</button>
+    </div>
+    <div class="schedule-time">
+      <span>Waktu</span>
+      <input id="schedule-time" type="time" step="60" value="${schedulePad(selected.getHours())}:${schedulePad(selected.getMinutes())}">
+      <button type="button" data-schedule-now>Now</button>
+    </div>
+    <div class="schedule-weekdays">${SCHEDULE_WEEKDAY_NAMES.map((name) => `<span>${name}</span>`).join('')}</div>
+    <div class="schedule-days">${days.join('')}</div>
+    <p class="schedule-legend"><span class="schedule-dot" aria-hidden="true"></span> Tanggal dengan artikel terjadwal</p>
+  `;
+}
+function positionSchedulePopover() {
+  const trigger = document.getElementById('publishedAt-trigger');
+  const popover = document.getElementById('publishedAt-popover');
+  if (!trigger || !popover || popover.classList.contains('hidden')) return;
+  const rect = trigger.getBoundingClientRect();
+  const width = popover.offsetWidth || 304;
+  const height = popover.offsetHeight || 340;
+  let left = Math.min(rect.left, window.innerWidth - width - 8);
+  left = Math.max(8, left);
+  let top = rect.bottom + 8;
+  if (top + height > window.innerHeight - 8) {
+    top = Math.max(8, rect.top - height - 8);
+  }
+  popover.style.left = `${left}px`;
+  popover.style.top = `${top}px`;
+}
+function openSchedulePicker() {
+  const popover = document.getElementById('publishedAt-popover');
+  const trigger = document.getElementById('publishedAt-trigger');
+  if (!popover || !trigger) return;
+  const current = getScheduleInputDate();
+  schedulePicker.year = current.getFullYear();
+  schedulePicker.month = current.getMonth();
+  renderSchedulePicker();
+  refreshScheduledProductDates();
+  popover.classList.remove('hidden');
+  positionSchedulePopover();
+  trigger.setAttribute('aria-expanded', 'true');
+}
+function closeSchedulePicker() {
+  const popover = document.getElementById('publishedAt-popover');
+  const trigger = document.getElementById('publishedAt-trigger');
+  if (!popover || !trigger) return;
+  popover.classList.add('hidden');
+  trigger.setAttribute('aria-expanded', 'false');
+}
+function setScheduleDate(key) {
+  const input = document.getElementById('publishedAt');
+  if (!input) return;
+  const [year, month, day] = key.split('-').map(Number);
+  const current = getScheduleInputDate();
+  const next = new Date(year, month - 1, day, current.getHours(), current.getMinutes());
+  input.value = toLocal(next);
+  updateScheduleBadge();
+}
+function setScheduleTime(value) {
+  const input = document.getElementById('publishedAt');
+  if (!input || !value) return;
+  const [hours, minutes] = value.split(':').map(Number);
+  const next = getScheduleInputDate();
+  next.setHours(hours, minutes, 0, 0);
+  input.value = toLocal(next);
+  updateScheduleBadge();
 }
 
 function updateTableScrollbar(wrap) {
@@ -950,6 +1132,7 @@ async function loadProductArticles({ resetPage = false } = {}) {
   state.productPagination = data.pagination || state.productPagination;
   state.productTotal = data.total || 0;
   state.productLastSyncedAt = data.lastSyncedAt || null;
+  state.scheduledProductFetchedAt = 0;
   renderProductArticles();
 }
 
@@ -1066,6 +1249,59 @@ document.getElementById('slug').addEventListener('input', () => {
 });
 document.getElementById('publishedAt').addEventListener('input', updateScheduleBadge);
 document.getElementById('publishedAt').addEventListener('change', updateScheduleBadge);
+document.getElementById('publishedAt-trigger').addEventListener('click', () => {
+  const popover = document.getElementById('publishedAt-popover');
+  if (!popover || popover.classList.contains('hidden')) {
+    openSchedulePicker();
+  } else {
+    closeSchedulePicker();
+  }
+});
+document.getElementById('publishedAt-popover').addEventListener('click', (event) => {
+  event.stopPropagation();
+  const nav = event.target.closest('[data-schedule-nav]');
+  if (nav) {
+    const step = Number(nav.dataset.scheduleNav);
+    const next = new Date(schedulePicker.year, schedulePicker.month + step, 1);
+    schedulePicker.year = next.getFullYear();
+    schedulePicker.month = next.getMonth();
+    renderSchedulePicker();
+    positionSchedulePopover();
+    return;
+  }
+  if (event.target.closest('[data-schedule-now]')) {
+    const now = new Date();
+    now.setSeconds(0, 0);
+    document.getElementById('publishedAt').value = toLocal(now);
+    schedulePicker.year = now.getFullYear();
+    schedulePicker.month = now.getMonth();
+    updateScheduleBadge();
+    return;
+  }
+  const day = event.target.closest('[data-schedule-date]');
+  if (day) {
+    const [year, month] = day.dataset.scheduleDate.split('-').map(Number);
+    schedulePicker.year = year;
+    schedulePicker.month = month - 1;
+    setScheduleDate(day.dataset.scheduleDate);
+  }
+});
+document.getElementById('publishedAt-popover').addEventListener('change', (event) => {
+  if (event.target.id === 'schedule-time') setScheduleTime(event.target.value);
+});
+document.addEventListener('click', (event) => {
+  const popover = document.getElementById('publishedAt-popover');
+  const trigger = document.getElementById('publishedAt-trigger');
+  if (!popover || popover.classList.contains('hidden')) return;
+  if (popover.contains(event.target) || trigger.contains(event.target)) return;
+  closeSchedulePicker();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') closeSchedulePicker();
+});
+document.addEventListener('scroll', () => positionSchedulePopover(), true);
+window.addEventListener('resize', () => positionSchedulePopover());
+updateScheduleTriggerLabel();
 document.getElementById('featuredImage').addEventListener('input', updateCover);
 document.getElementById('featured-upload-btn').addEventListener('click', () => {
   document.getElementById('featured-upload').click();

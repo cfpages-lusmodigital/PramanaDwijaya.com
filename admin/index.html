@@ -257,11 +257,16 @@
             <aside class="composer-side">
               <div class="card">
                 <h3>Publish</h3>
-                <label class="field">
+                <div class="field schedule-field">
                   <span class="field-label">Schedule <span id="schedule-badge" class="pill pill-scheduled hidden">Terjadwal</span></span>
-                  <input id="publishedAt" type="datetime-local">
+                  <input id="publishedAt" type="hidden">
+                  <button id="publishedAt-trigger" class="schedule-trigger" type="button" aria-haspopup="dialog" aria-expanded="false">
+                    <span id="publishedAt-label" class="schedule-trigger-label">Pilih tanggal &amp; jam</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 2h2v2h6V2h2v2h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3V2zm13 8H4v10h16V10zM4 8h16V6h-3v2h-2V6H9v2H7V6H4v2z"/></svg>
+                  </button>
+                  <div id="publishedAt-popover" class="schedule-popover hidden" role="dialog" aria-label="Pilih jadwal publish"></div>
                   <small class="hint">Artikel edukasi &amp; produk baru tayang otomatis setelah tanggal/jam ini (listing + URL). Preview sebelum waktunya akan 404.</small>
-                </label>
+                </div>
                 <div class="stack">
                   <button class="btn btn-solid" type="submit">Save & publish</button>
                   <button id="preview-btn" class="btn btn-ghost" type="button">Preview page</button>

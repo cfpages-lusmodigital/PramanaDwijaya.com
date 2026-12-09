@@ -288,6 +288,152 @@ th {
   box-shadow: 0 0 0 4px rgba(42,167,160,.08);
 }
 .hint { color: var(--faint); font-size: 12px; margin: 8px 0 12px; }
+
+/* Pemilih jadwal publish dengan penanda tanggal terjadwal */
+.field-label { display: flex; align-items: center; gap: 8px; }
+.field-label .pill { font-size: 10px; padding: 2px 8px; }
+.schedule-field { position: relative; }
+.schedule-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.schedule-trigger:hover { background: #fafbfa; }
+.schedule-trigger:focus-visible {
+  outline: none;
+  border-color: #cdd6d2;
+  box-shadow: 0 0 0 4px rgba(42, 167, 160, .08);
+}
+.schedule-trigger-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.schedule-trigger svg { width: 16px; height: 16px; flex: 0 0 auto; color: var(--soft); }
+.schedule-popover {
+  position: fixed;
+  z-index: 120;
+  width: min(304px, calc(100vw - 16px));
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 18px 44px rgba(24, 32, 28, .16);
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+}
+.schedule-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.schedule-popover-title { font-size: 13px; font-weight: 600; }
+.schedule-nav {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--soft);
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+}
+.schedule-nav:hover { background: #f7f8f7; color: var(--ink); }
+.schedule-time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.schedule-time > span {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--soft);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+.schedule-time input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 6px 8px;
+  background: #fafbfa;
+}
+.schedule-time button {
+  border: 0;
+  background: none;
+  color: #2271b1;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 4px 2px;
+}
+.schedule-weekdays,
+.schedule-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+.schedule-weekdays { margin-bottom: 4px; }
+.schedule-weekdays span {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--faint);
+  text-transform: uppercase;
+}
+.schedule-day {
+  position: relative;
+  height: 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font-size: 12px;
+  cursor: pointer;
+}
+.schedule-day:hover { background: var(--teal-soft); }
+.schedule-day.is-outside { color: #c3cbc7; }
+.schedule-day.is-today { box-shadow: inset 0 0 0 1px #cdd6d2; }
+.schedule-day.is-selected,
+.schedule-day.is-selected:hover { background: #2271b1; color: #fff; }
+.schedule-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #2271b1;
+  opacity: 0;
+}
+.schedule-day.has-scheduled .schedule-dot { opacity: 1; }
+.schedule-day.is-selected .schedule-dot { background: #fff; }
+.schedule-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  color: var(--faint);
+  font-size: 11px;
+}
+.schedule-legend .schedule-dot { opacity: 1; flex: 0 0 auto; }
 .title-input { font-size: 20px !important; font-weight: 500 !important; padding: 14px 16px !important; }
 .composer { display: grid; grid-template-columns: minmax(0,1fr) 300px; gap: 14px; align-items: start; }
 .composer-side { display: grid; gap: 14px; }

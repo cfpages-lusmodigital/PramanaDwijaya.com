@@ -81,6 +81,21 @@ async function listProductArticles(options = {}) {
   };
 }
 
+async function listScheduledProductArticles(now = Date.now()) {
+  const { articles } = await readProductIndex();
+  return articles
+    .filter((article) => {
+      const time = new Date(article.publishedAt || article.updatedAt || 0).getTime();
+      return Number.isFinite(time) && time > now;
+    })
+    .map((article) => ({
+      slug: article.slug,
+      title: article.title,
+      publishedAt: article.publishedAt || article.updatedAt,
+    }))
+    .sort((a, b) => new Date(a.publishedAt) - new Date(b.publishedAt));
+}
+
 async function getProductArticle(slug) {
   const { articles } = await readProductIndex();
   const meta = articles.find((item) => item.slug === slug);
@@ -272,6 +287,7 @@ async function deleteProductArticle(slug) {
 
 module.exports = {
   listProductArticles,
+  listScheduledProductArticles,
   getProductArticle,
   createProductArticle,
   updateProductArticle,
