@@ -60,7 +60,12 @@ function filterArticles(articles, { categoryId, groupId, q } = {}) {
 
 async function listProductArticles(options = {}) {
   const { articles, lastSyncedAt } = await readProductIndex();
-  const filtered = filterArticles(articles, options);
+  const filtered = [...filterArticles(articles, options)].sort((a, b) => {
+    const timeA = new Date(a.publishedAt || a.updatedAt || 0).getTime() || 0;
+    const timeB = new Date(b.publishedAt || b.updatedAt || 0).getTime() || 0;
+    if (timeB !== timeA) return timeB - timeA;
+    return String(a.title || '').localeCompare(String(b.title || ''), 'id');
+  });
   const page = Math.max(1, Number(options.page) || 1);
   const limit = Math.min(100, Math.max(1, Number(options.limit) || 50));
   const start = (page - 1) * limit;
